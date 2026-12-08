@@ -1,0 +1,2 @@
+# The approved Hermes/Kyuubi ODBC driver must be installed separately.
+pyodbc==5.3.0

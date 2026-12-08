@@ -1,0 +1,30 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const T=require('../metrics.js');
+const opts={start:'2026-06-01',end:'2026-06-02',grain:'weekly',filters:{},control:{},event:'2026-06-02'};
+const rows=[{cal_dt:'2026-06-01',gmv:100,si:2,category_group:'A'},{cal_dt:'2026-06-02',gmv:900,si:3,category_group:'A'},{cal_dt:'2025-06-01',gmv:50,si:1,category_group:'A'},{cal_dt:'2025-06-02',gmv:450,si:2,category_group:'A'}];
+test('weekly ratio of sums, partial boundaries and mixed event week',()=>{const s=T.series(rows,'asp',opts)[0];assert.equal(s.cy,200);assert.equal(s.ly,500/3);assert.equal(s.phase,'Mixed');assert.equal(s.partial,true);assert.equal(s.days,2);});
+test('daily GMV and LY aligned by calendar date',()=>{const s=T.series(rows,'gmv',{...opts,grain:'daily'});assert.equal(s[0].cy,100);assert.equal(s[1].ly,450);assert.equal(s[0].yoy,100);});
+test('missing LY and null metrics stay unknown',()=>{assert.equal(T.series(rows.slice(0,2),'gmv',opts)[0].ly,null);assert.equal(T.series([{...rows[0],gmv:null},...rows.slice(1)],'gmv',opts)[0].cy,null);assert.equal(T.series(rows.slice(0,1),'gmv',opts)[0].cy,null);});
+test('zero denominator gives a gap',()=>assert.equal(T.series([{...rows[0],si:0}],'asp',{...opts,end:opts.start})[0].cy,null));
+test('control AND and values OR with disjoint remainder',()=>{const data=[{cal_dt:'2026-06-01',gmv:10,category_group:'A',sp_flag:'1'},{cal_dt:'2026-06-01',gmv:20,category_group:'A',sp_flag:'0'},{cal_dt:'2026-06-01',gmv:30,category_group:'B',sp_flag:'1'},{cal_dt:'2026-06-01',gmv:40,category_group:'C',sp_flag:'1'}];const s=T.series(data,'gmv',{...opts,end:opts.start,control:{category_group:['A','B'],sp_flag:['1']}})[0];assert.equal(s.control,40);assert.equal(s.cy,60);assert.equal(s.cy+s.control,100);});
+test('active listings average days; listing price weighted by priced count',()=>{const data=[{cal_dt:'2026-06-01',item_count:100,item_price_sum:1000,priced_item_count:10},{cal_dt:'2026-06-02',item_count:300,item_price_sum:9000,priced_item_count:30}];assert.equal(T.series(data,'item_count',opts)[0].cy,200);assert.equal(T.series(data,'listing_price',opts)[0].cy,250);});
+test('date validation, leap-day gaps and Sunday week boundary',()=>{assert.equal(T.prior('2024-02-29'),null);assert.equal(T.bucket('2026-01-01','weekly'),'2025-12-28');assert.throws(()=>T.date('2026-02-30'));});
+test('CSV quoting BOM newlines nulls case normalization and errors',()=>{const data=T.normalize(T.parseCSV('\uFEFFCAL_DT,GMV,SI,CATEGORY_GROUP\r\n2026-06-01,100,2,"A, B"\r\n2026-06-02,NULL,0,"A\nB"'),'sales');assert.equal(data[0].category_group,'A, B');assert.equal(data[1].gmv,null);assert.equal(data[1].category_group,'A\nB');assert.throws(()=>T.parseCSV('a,a\n1,2'));assert.throws(()=>T.parseCSV('a,b\n1'));assert.throws(()=>T.normalize([{cal_dt:'2026-06-01',gmv:'x',si:2}],'sales'));});
+test('source rows remain unchanged under event and filters',()=>{const before=JSON.stringify(rows);T.series(rows,'gmv',{...opts,filters:{category_group:['A']}});assert.equal(JSON.stringify(rows),before);});
+test('fitted axes exclude zero with padding; constant and empty series remain finite',()=>{const [lo,hi]=T.axisDomain([900,1000,null]);assert.equal(lo,892);assert.equal(hi,1008);assert.equal(T.axisDomain([900,1000],true)[0],0);for(const values of [[0,0],[100,100],[-5,-5],[]]){const [a,b]=T.axisDomain(values);assert.ok(Number.isFinite(a)&&Number.isFinite(b)&&a<b);}});
+test('index uses a shared date, preserves raw inputs and YoY',()=>{const rows=[{period:'2026-01-01',cy:100,ly:null,yoy:null},{period:'2026-01-02',cy:200,ly:100,yoy:100},{period:'2026-01-03',cy:220,ly:110,yoy:100}];const result=T.indexed(rows,['cy','ly']);assert.equal(result.baseline,'2026-01-02');assert.equal(result.data[1].cy,100);assert.equal(result.data[2].cy,110);assert.equal(result.data[2].ly,110);assert.equal(result.data[2].yoy,100);assert.equal(rows[2].cy,220);assert.equal(T.indexed([{cy:0,ly:2}],['cy','ly']).data[0].cy,null);});
+test('January CY renders without LY, including indexed view',()=>{const rows=[{cal_dt:'2025-01-01',gmv:100},{cal_dt:'2025-01-02',gmv:120}];const data=T.series(rows,'gmv',{start:'2025-01-01',end:'2025-01-02',grain:'daily'});assert.equal(data[0].cy,100);assert.equal(data[0].ly,null);assert.equal(data[0].yoy,null);const view=T.indexed(data,['cy','ly']);assert.equal(view.baseline,'2025-01-01');assert.equal(view.data[1].cy,120);assert.equal(view.data[1].ly,null);assert.deepEqual(view.available,['cy']);});
+test('completed-month defaults handle year changes, leap years and business timezone',()=>{
+ assert.deepEqual(T.lastCompleteMonth(new Date('2026-11-26T12:00:00Z')),{start:'2026-10-01',end:'2026-10-31'});
+ assert.deepEqual(T.lastCompleteMonth(new Date('2026-01-15T12:00:00Z')),{start:'2025-12-01',end:'2025-12-31'});
+ assert.deepEqual(T.lastCompleteMonth(new Date('2024-03-01T12:00:00Z')),{start:'2024-02-01',end:'2024-02-29'});
+ assert.deepEqual(T.lastCompleteMonth(new Date('2026-10-31T19:00:00Z')),{start:'2026-10-01',end:'2026-10-31'});
+});
+test('rounded chart axes contain every value, keep zero for bars, and produce distinct labels',()=>{
+ for(const values of [[9.92,10.17],[1.175e9,1.181e9],[-6,-4],[0,0],[.00002,.00003],[null,NaN],[-1,5]]){
+  for(const zero of [true,false]){const a=T.chartAxis(values,zero);assert.ok(a.hi>a.lo);assert.ok(a.ticks.length>=2&&a.ticks.length<=8);for(const v of values.filter(v=>Number.isFinite(v)))assert.ok(v>=a.lo&&v<=a.hi);if(zero)assert.ok(a.lo<=0&&a.hi>=0);const labels=a.ticks.map(v=>T.axisLabel(v,a.step));assert.equal(new Set(labels).size,labels.length);}
+ }
+ const negative=T.chartAxis([-5,-4],true,3);assert.equal(negative.hi,0);
+ const positive=T.chartAxis([3,5],true,3);assert.equal(positive.lo,0);
+});
+
+test('Sunday starts a new week and Saturday closes it across year end',()=>{assert.equal(T.bucket('2026-01-03','weekly'),'2025-12-28');assert.equal(T.bucket('2026-01-04','weekly'),'2026-01-04');assert.equal(T.bucket('2026-01-10','weekly'),'2026-01-04');assert.equal(T.bucket('2026-01-11','weekly'),'2026-01-11');});
