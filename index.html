@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; form-action 'none'">
+  <title>FVF Change Tracker · Illustrative walkthrough</title>
+  <link rel="stylesheet" href="./us-story.css">
+  <link rel="stylesheet" href="./us-v2.css">
+  <link rel="stylesheet" href="./us-v3.css">
+  <script src="./metrics.js" defer></script>
+  <script src="./us-story-data.js" defer></script>
+  <script src="./us-v2-factors.js" defer></script>
+  <script src="./us-static-example.js" defer></script>
+  <script src="./us-v3-sizing.js" defer></script>
+  <script src="./us-v3-learning.js" defer></script>
+  <script src="./us-v3.js" defer></script>
+  <script src="./us-guided-tour.js" defer></script>
+  <script src="./us-story.js" defer></script>
+</head>
+<body class="static-tracker">
+<div class="book">
+  <header class="top">
+    <div class="identity">
+      <button type="button" id="tracker-home" class="tracker-home" data-action="page" data-value="v3-welcome" aria-label="Home · US sizing" title="Home · US sizing">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m3 10 9-7 9 7m-2-2v12H5V8m5 12v-6h4v6"/>
+        </svg>
+      </button>
+      <div><strong>FVF Change Tracker</strong><span>US &amp; UK · FEBRUARY 2030</span></div>
+    </div>
+    <div class="header-tools"><span id="static-notice">Illustrative data</span>
+      <span class="market-label"><i></i> US sizing &amp; monitoring</span>
+      <button class="ghost refresh-top" id="refresh-button" type="button">Refresh evidence</button>
+      <button class="ghost" id="source-button" type="button"><span id="mode-label">Planning &amp; live</span> <span aria-hidden="true">⌄</span></button>
+      <button class="ghost" id="guided-tour-toggle" type="button" aria-haspopup="dialog" aria-controls="guided-tour">Show guide</button>
+      <button class="ghost method-toggle" id="methods-button" type="button">Methods</button>
+    </div>
+  </header>
+  <main class="page" id="page">
+    <nav class="v3-investigation-nav" id="investigation-nav" aria-label="Investigations" hidden></nav>
+    <header class="page-header" id="page-header"></header>
+    <div class="story-layout">
+      <section class="evidence" id="evidence" aria-label="Observation"></section>
+      <aside class="readout" id="readout" aria-label="Confidence, learning, and next step"></aside>
+    </div>
+  </main>
+  <footer class="page-nav">
+    <button type="button" class="ghost flip" id="prev" aria-label="Previous page">← <span>Back</span></button>
+    <div class="pages" id="pages" aria-label="Tracker navigation"></div>
+    <button type="button" class="accent flip" id="next" aria-label="Next page"><span>Next</span> →</button>
+  </footer>
+</div>
+<dialog id="map-dialog" aria-labelledby="map-title">
+  <form method="dialog" class="dialog-head"><h2 id="map-title">Hypothesis map</h2><button class="ghost close" aria-label="Close">×</button></form>
+  <div id="hypothesis-list" class="hypothesis-list"></div>
+</dialog>
+<dialog id="readout-dialog" aria-labelledby="readout-title">
+  <form method="dialog" class="dialog-head"><h2 id="readout-title">Prepare a readout</h2><button class="ghost close" aria-label="Close">×</button></form>
+  <p class="fine">The readout fills the opportunity, implementation, early signals, monthly and elasticity sections with available evidence and labels pending items.</p>
+  <div class="dialog-actions report-actions">
+    <button class="accent" type="button" data-action="report" data-value="html">Download slide readout</button>
+    <button class="ghost" type="button" data-action="report" data-value="csv">Download scan CSV</button>
+    <button class="ghost" type="button" data-action="report" data-value="copy">Copy talking points</button>
+  </div>
+  <p id="report-status" class="dialog-status" role="status"></p>
+</dialog>
+<dialog id="source-dialog" aria-labelledby="source-title">
+  <form method="dialog" class="dialog-head"><h2 id="source-title">Evidence settings</h2><button class="ghost close" aria-label="Close">×</button></form>
+  <div class="mode-selection" id="mode-selection">
+    <button type="button" data-mode="live">Planning &amp; live</button>
+    <button type="button" data-mode="demo">Synthetic walkthrough</button>
+  </div>
+  <form id="live-form" class="live-form">
+    <div class="date-grid">
+      <label>Baseline starts<input id="start-date" type="date" required></label>
+      <label>Announcement<input id="announcement-date" type="date"></label>
+      <label>Confirmed launch date<input id="launch-date" type="date"></label>
+      <label>Data through<input id="end-date" type="date" required></label>
+    </div>
+    <div class="date-grid split-settings">
+      <label>Comparator split<select id="control-field"><option value="">None</option><option value="sp_flag">SP flag</option><option value="b2c_c2c">C2C / B2C</option><option value="price_change_yn">Source fee-change flag</option></select></label>
+      <label>Value(s) in comparator<input id="control-value" type="text" placeholder="e.g. C2C or 1"></label>
+    </div>
+    <label class="check"><input id="control-reviewed" type="checkbox"> Comparator checked for fee exposure, pre-trends and spillovers</label>
+    <p class="fine">Dates use calendar alignment for LY. Set the confirmed launch date to enable post-launch comparisons.</p>
+    <div class="dialog-actions"><button type="submit" class="accent">Load live HDM</button><button type="button" class="ghost" id="apply-dates">Apply dates only</button><button type="button" class="ghost" id="load-model">Load TR Monitor</button></div>
+  </form>
+  <p class="dialog-status" id="source-status" role="status"></p>
+</dialog>
+<dialog id="methods-dialog" aria-labelledby="methods-title">
+  <form method="dialog" class="dialog-head"><h2 id="methods-title">How to read the evidence</h2><button class="ghost close" aria-label="Close">×</button></form>
+  <dl class="methods-list">
+    <dt>Learning loop</dt><dd>State a prediction, review observations and confidence, then take the next check. Guidance is calculated locally from coverage, gaps and signal rules.</dd>
+    <dt>Early signals</dt><dd>Daily YoY flags use a pre-event median and median absolute deviation with a 2.5 pp floor and at least 14 readings. They are investigation prompts.</dd>
+    <dt>Incrementality</dt><dd>Expected post GMV = impacted post LY × impacted pre TY/LY × the comparator’s post/pre TY/LY acceleration. A reviewed comparator is required for adjusted claims.</dd>
+    <dt>Coverage</dt><dd>Live results use HDM coverage and preserve missing dates as gaps. TR Monitor uses the published candidate week and its original week calendar. Minerva uses paired USD amounts on the same basket.</dd>
+    <dt>Listing cohorts</dt><dd>First-14-day GMV requires listing starts linked to sold items plus 14 complete days. Seller lifecycle needs seller-linked listing snapshots. Published cohort data currently supports seller exposure and sales.</dd>
+    <dt>Post-launch supply and pricing</dt><dd>Listing values are changes in YoY growth, in percentage points. Post-launch comparisons pair equal numbers of complete retail weeks and exclude weeks that start before the confirmed launch. More endings can reflect sales, expiry or relisting. ALP also reflects listing mix. Matched prices and gross fee recovery need a common priced listing population and a reviewed method.</dd>
+    <dt>Seller participation</dt><dd>The proposed denominator is the fixed eligible Q1 seller cohort. Each period counts sellers with at least one qualifying sale. D10 minus D1 is a difference in participation changes in percentage points. The decile mapping and its listing and sales joins are deferred.</dd>
+  </dl>
+  <div class="references">
+
+
+
+
+
+    <a href="https://www.ihi.org/library/model-for-improvement/testing-changes" target="_blank" rel="noopener noreferrer">PDSA ↗</a>
+    <a href="https://www.itl.nist.gov/div898/handbook/mpc/section2/mpc22.htm" target="_blank" rel="noopener noreferrer">Signal monitoring ↗</a>
+    <a href="https://www.aeaweb.org/articles?id=10.1257/aeri.20210236" target="_blank" rel="noopener noreferrer">Pre-trend caveats ↗</a>
+  </div>
+
+</dialog>
+<dialog id="minerva-dialog" aria-labelledby="minerva-title">
+  <form method="dialog" class="dialog-head"><h2 id="minerva-title">Paste Minerva CSV</h2><button class="ghost close" aria-label="Close">×</button></form>
+  <form id="minerva-form" class="minerva-form">
+    <label for="minerva-text">CSV text with header</label>
+    <textarea id="minerva-text" rows="6" required spellcheck="false"></textarea>
+    <p id="minerva-error" class="dialog-status" role="status"></p>
+    <button type="submit" class="accent">Use CSV data</button>
+  </form>
+</dialog>
+<input type="file" id="minerva-file" accept=".csv,text/csv" hidden>
+</body>
+</html>
